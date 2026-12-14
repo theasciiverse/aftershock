@@ -84,8 +84,13 @@ opens in it next time. Naming one with `--video` sets it too.
 - `--video=braille`: ours as well: each character is 2x4 dots (Braille,
   U+2800 on), square on the screen, in two colours with the second filling
   between the dots.
-- `--video=chafa --symbols=fine|block|ascii`: the chafa library's modes,
-  sub-cell glyphs, block shades, or plain letters.
+- `--video=chafa --symbols=mosaic`: Mosaic, chafa matching each cell
+  against shapes that are pure geometry: blocks, quadrants, sextants and
+  the diagonal wedges of Unicode's Symbols for Legacy Computing, so edges
+  get real slopes and no letters turn up in the picture. Most terminals
+  draw these shapes themselves.
+- `--video=chafa --symbols=fine|block|ascii`: the chafa library's other
+  modes, sub-cell glyphs, block shades, or plain letters.
 - `--video=caca`: libcaca, 16 colours.
 
 ## Credits

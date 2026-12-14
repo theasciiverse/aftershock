@@ -54,6 +54,11 @@ macOS (x86-64 and ARM64) and Windows (x86-64).
       console in VT mode on Windows
 - [x] Sound on macOS and Windows through miniaudio
 
+## 0.4.0, Mosaic
+- [x] Mosaic picture (Options, Video, Picture, after Sextants;
+      `--video=chafa --symbols=mosaic`): chafa with blocks, quadrants,
+      sextants and the diagonal wedges only, picture number 7
+
 ## Later
 - [ ] Play episodes 1 to 4 through by hand and fix what turns up
 - [ ] An octant mode (Unicode 16) once terminals draw octants widely

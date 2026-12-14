@@ -1335,8 +1335,8 @@ M_OptionsVideo_AdjustSliders(int dir)
        }
        case 20: {		/* Aftershock: the terminal picture */
           /* Cycle through the pictures this build can draw, ours first:
-           * the numbers are saved, so Braille (added last) is 6. */
-          static const int order[AV_PICTURES] = { 0, 1, 6, 2, 3, 4, 5 };
+           * the numbers are saved, so Braille is 6 and Mosaic 7. */
+          static const int order[AV_PICTURES] = { 0, 1, 7, 6, 2, 3, 4, 5 };
           int v = (int)av_picture.value, at = 0, i;
 
           for (i = 0; i < AV_PICTURES; i++)
@@ -1533,7 +1533,7 @@ M_OptionsVideo_Draw(void)
     {
 	static const char *picture_names[AV_PICTURES] = {
 	    "Half blocks", "Sextants", "Chafa fine", "Chafa blocks",
-	    "Chafa ASCII", "Caca", "Braille"
+	    "Chafa ASCII", "Caca", "Braille", "Mosaic"
 	};
 	int pic_v = (int)av_picture.value;
 

@@ -68,7 +68,7 @@ static void usage(FILE *f)
 "\n"
 "  --video=NAME      picture: %s\n"
 "                    (default: the Picture chosen in Options, Video; else half)\n"
-"  --symbols=SET     ascii | block | fine, for chafa and caca (default fine)\n"
+"  --symbols=SET     ascii | block | fine | mosaic, for chafa and caca (default fine)\n"
 "  --color=DEPTH     mono | 16 | 256 | true (default true)\n"
 "  --demo            a test pattern instead of the game\n"
 "  --find-pak        print the game data a normal run would load, and exit\n"
@@ -184,6 +184,7 @@ static void parse_args(int argc, char **argv)
             if (strcmp(v, "ascii") == 0) opt.symbols = AV_SYM_ASCII;
             else if (strcmp(v, "block") == 0) opt.symbols = AV_SYM_BLOCK;
             else if (strcmp(v, "fine") == 0) opt.symbols = AV_SYM_FINE;
+            else if (strcmp(v, "mosaic") == 0) opt.symbols = AV_SYM_MOSAIC;
             else bad_usage();
         } else if ((v = value_of(a, "--color"))) {
             if (strcmp(v, "mono") == 0) opt.color = AV_COLOR_MONO;
