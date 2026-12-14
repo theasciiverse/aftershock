@@ -278,6 +278,15 @@ AV_TextUI_EndFrame(void)
     av_ui.level_time = (int)cl.time;
     av_ui.completed_time = cl.completed_time;
     strlcpy(av_ui.level, cl.levelname, sizeof(av_ui.level));
+    /* Aftershock: for the session log, so a log says where the player was */
+    if (cl.viewentity > 0 && cl.viewentity < MAX_EDICTS) {
+        const entity_t *e = &cl_entities[cl.viewentity];
+        av_ui.origin[0] = e->origin[0];
+        av_ui.origin[1] = e->origin[1];
+        av_ui.origin[2] = e->origin[2];
+    }
+    av_ui.yaw = cl.viewangles[YAW];
+    av_ui.pitch = cl.viewangles[PITCH];
 
     av_ui.intermission = cl.intermission;
     av_ui.showscores = sb_showscores;

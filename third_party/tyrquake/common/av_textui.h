@@ -63,6 +63,8 @@ typedef struct {
     int level_time;         /* seconds */
     int completed_time;     /* seconds, at the end of a level */
     char level[64];
+    float origin[3];        /* where the player stands, in map units */
+    float yaw, pitch;       /* where the player looks, in degrees */
 
     /* what is on screen */
     int intermission;       /* 0, 1 stats, 2 finale, 3 cutscene */

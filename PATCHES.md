@@ -111,7 +111,8 @@ Every change is marked `Aftershock:` in a comment.
   menus, console and centre messages instead of drawing them, puts text
   labels (and the AFTERSHOCK title, and a help page of our own) in place of
   the menu pictures, does not draw the status bar, plaques or level summary,
-  and fills in the player's state for the frontend. `Draw_LastCachePicName`
+  and fills in the player's state for the frontend, position and facing
+  included (for the session log). `Draw_LastCachePicName`
   (draw.c) names the picture a menu is about to draw.
 - `menu.c`: a Credits screen in the main menu (between Help and Quit, also
   the `credits` command): `credits.txt` from the game folder rolls up by

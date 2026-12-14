@@ -56,21 +56,29 @@ void av_overlay_capture(void)
 
     if (!ui)
         return;
-    /* Session logging: about once a second, what the player sees. */
+    /* Session logging: about once a second, what the player sees and
+     * where they are. AFTERSHOCK_STATE_EVERY=N logs every Nth frame
+     * instead of every 60th, for tools that steer by the log. */
     {
-        static unsigned n;
+        static unsigned n, every;
         static int last_menu = -1, last_inter = -1;
 
-        if (++n % 60 == 0 || ui->menu != last_menu ||
+        if (!every) {
+            const char *s = getenv("AFTERSHOCK_STATE_EVERY");
+            every = (s && atoi(s) > 0) ? (unsigned)atoi(s) : 60;
+        }
+        if (++n % every == 0 || ui->menu != last_menu ||
             ui->intermission != last_inter) {
             av_host_log("state: level \"%s\" game=%d demo=%d menu=%d "
                          "console=%d intermission=%d health=%d armor=%d "
                          "weapon=%d ammo=%d kills=%d/%d secrets=%d/%d "
-                         "time=%d\n", ui->level, ui->in_game, ui->demo,
+                         "time=%d pos=%.0f,%.0f,%.0f yaw=%.0f pitch=%.0f\n",
+                         ui->level, ui->in_game, ui->demo,
                          ui->menu, ui->console, ui->intermission,
                          ui->health, ui->armor, ui->weapon, ui->ammo,
                          ui->kills, ui->total_kills, ui->secrets,
-                         ui->total_secrets, ui->level_time);
+                         ui->total_secrets, ui->level_time, ui->origin[0],
+                         ui->origin[1], ui->origin[2], ui->yaw, ui->pitch);
             last_menu = ui->menu;
             last_inter = ui->intermission;
         }
