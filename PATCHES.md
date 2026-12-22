@@ -225,3 +225,13 @@ its own commit, then:
 ## Not changed
 
 - LibreQuake's maps, models, textures, sounds and music.
+
+## Windows ARM64
+
+- v0.4.1 adds a native Windows ARM64 build (aarch64-pc-windows-gnu),
+  cross-built like the x64 one with llvm-mingw 20261202 (pinned by sha256)
+  and `TARGET_OS=windows` (its clang names the target without "mingw");
+  wine on the runner cannot run it, so only x64 gets the smoke test. No
+  source change: v0.4.1 is v0.4.0 plus this.
+- macOS archives in v0.4.1 are carried over unchanged from v0.4.0 (Mac
+  runners oversubscribed; no Mac-side change).
