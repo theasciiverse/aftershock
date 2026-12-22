@@ -128,6 +128,10 @@ jobs:
           path: game-data.tar
 
   macos:
+    # off while GitHub's Mac runners are oversubscribed: macos-carry brings
+    # the last release's macOS archives instead; set this back to true and
+    # put macos for macos-carry in release's needs to build them again
+    if: false
     needs: [data]
     strategy:
       fail-fast: false
@@ -184,12 +188,43 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
-  windows:
-    needs: [data]
+  macos-carry:
+    # carries the macOS archives of $MAC_FROM over unchanged (this release
+    # changes nothing on the Mac side)
     runs-on: ubuntu-24.04
     env:
-      TARGET: x86_64-pc-windows-gnu
-      CROSS: x86_64-w64-mingw32
+      MAC_FROM: v0.4.0
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the previous macOS archives
+        run: |
+          mkdir -p dist
+          gh release download "$MAC_FROM" -R "$GITHUB_REPOSITORY" -p '*-apple-darwin*' -D dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carried-apple-darwin
+          path: dist/*
+
+  windows:
+    needs: [data]
+    # cross-built on Linux: apt's MinGW-w64 (POSIX threads) for x64,
+    # llvm-mingw (pinned) for ARM64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, cross: x86_64-w64-mingw32,
+              cc: x86_64-w64-mingw32-gcc-posix, ar: x86_64-w64-mingw32-gcc-ar-posix }
+          - { target: aarch64-pc-windows-gnu, cross: aarch64-w64-mingw32,
+              cc: aarch64-w64-mingw32-gcc, ar: aarch64-w64-mingw32-ar }
+    runs-on: ubuntu-24.04
+    env:
+      TARGET: ${{ matrix.target }}
+      CROSS: ${{ matrix.cross }}
+      LLVM_MINGW: llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64
+      LLVM_MINGW_SHA256: a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -202,21 +237,34 @@ jobs:
       - name: Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-mingw-w64-x86-64 zip wine64
+          if [ "$CROSS" = x86_64-w64-mingw32 ]; then
+            sudo apt-get install -y gcc-mingw-w64-x86-64 zip wine64
+          else
+            sudo apt-get install -y zip
+            curl -fsSL -o "$RUNNER_TEMP/llvm-mingw.tar.xz" \
+              "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/$LLVM_MINGW.tar.xz"
+            echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/llvm-mingw.tar.xz" | sha256sum -c
+            tar -xJf "$RUNNER_TEMP/llvm-mingw.tar.xz" -C "$RUNNER_TEMP"
+            echo "$RUNNER_TEMP/$LLVM_MINGW/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Build
-        # the POSIX thread model: winpthreads, linked in by -static
+        # x64: the POSIX thread model, winpthreads linked in by -static;
+        # TARGET_OS because llvm-mingw's clang says aarch64-w64-windows-gnu,
+        # without the "mingw" the Makefile looks for
         run: |
           tar -xf game-data.tar
-          make -j4 CC=$CROSS-gcc-posix AR=$CROSS-gcc-ar-posix
-          make backends CC=$CROSS-gcc-posix
+          make -j4 CC=${{ matrix.cc }} AR=${{ matrix.ar }} TARGET_OS=windows
+          make backends CC=${{ matrix.cc }} TARGET_OS=windows
           $CROSS-strip build/aftershock.exe
           file build/aftershock.exe
           # system DLLs only
           $CROSS-objdump -p build/aftershock.exe | grep 'DLL Name'
-          ! $CROSS-objdump -p build/aftershock.exe | grep 'DLL Name' | grep -v -i -E 'kernel32|msvcrt|winmm|ws2_32|ole32|user32|advapi32'
+          ! $CROSS-objdump -p build/aftershock.exe | grep 'DLL Name' | grep -v -i -E 'kernel32|msvcrt|api-ms-win-crt-|winmm|ws2_32|ole32|user32|advapi32'
 
       - name: Smoke test under wine
+        # x64 only: wine on the runner does not run ARM64 programs
+        if: matrix.target == 'x86_64-pc-windows-gnu'
         # the staged game in a 100x30 pseudo-terminal, silent, on the first
         # map; no display needed for a console program
         run: |
@@ -236,6 +284,7 @@ jobs:
 
       - name: Package for av
         run: |
+          [ -d stage ] || sh asciiverse/stage.sh
           mkdir -p dist
           (cd stage && zip -qr "../dist/$ID-$TARGET.zip" .)
           ls -l dist
@@ -248,7 +297,7 @@ jobs:
   # Only for a version: a manual run on a branch (tag: main) builds and
   # tests every platform and publishes nothing.
   release:
-    needs: [build, macos, windows]
+    needs: [build, macos-carry, windows]
     if: startsWith(inputs.tag || github.ref_name, 'v')
     runs-on: ubuntu-24.04
     steps:
@@ -269,5 +318,5 @@ jobs:
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Aftershock $TAG" \
-                 --notes "Aftershock ${TAG#v}: a first-person shooter in the terminal, on the GPL engine of a 1996 shooter (TyrQuake, libretro's tyrquake core) with our own terminal frontend, filled with LibreQuake's free content. Built for the Asciiverse catalog; Linux and macOS (x86-64 and ARM64) and Windows (x86-64). See PATCHES.md."
+                 --notes "Aftershock ${TAG#v}: a first-person shooter in the terminal, on the GPL engine of a 1996 shooter (TyrQuake, libretro's tyrquake core) with our own terminal frontend, filled with LibreQuake's free content. Built for the Asciiverse catalog; Linux and macOS (x86-64 and ARM64) and Windows (x86-64 and ARM64). See PATCHES.md."
           gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber
